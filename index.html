@@ -70,13 +70,13 @@ function chickGeo(){
   return g;
 }
 const COM=`attribute vec3 iPos;attribute vec4 iMis;attribute vec2 iLook;attribute vec2 iTime;
-uniform float beat,now,on,kick;
+uniform float beat,now,on,kick,mess;
 float hopv(){float u=(now-iTime.y)/.65;return u>0.&&u<1.?sin(u*3.14159):0.;}
 float grow(){float u=clamp((now-iTime.x)*1.8,0.,1.);u=1.-u;return (1.-u*u*u)*iMis.x;}`;
 const VS=COM+`attribute vec2 part;attribute vec3 iCol,iBas;varying vec3 N,V,C,D;varying float K,B;
 mat2 ro(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){vec3 p=position,n=normal;float P=part.x;K=part.y;
- float b=(beat+iMis.y)*3.14159,sw=sin(b)*iMis.z*on,bo=abs(cos(b))*on,hop=hopv(),yaw=iLook.x;
+ float b=(beat+iMis.y*(1.+mess*2.6))*3.14159,sw=sin(b)*iMis.z*on,bo=abs(cos(b))*on,hop=hopv(),yaw=iLook.x;
  C=K<.5?iCol:K<1.5?vec3(.012,.004,.006):K<2.5?vec3(1.):K<3.5?vec3(1.,.2,.015):vec3(.88,.13,.01);
 D=iBas; B=0.;if(P>.5&&P<1.5){vec3 d=normalize(vec3(abs(p.x),p.y-.2,p.z));B=1.-smoothstep(.13,.27,distance(d,normalize(vec3(.67,-.14,.72))));}
  bool foot=P>3.5&&P<5.5;
@@ -103,15 +103,15 @@ void main(){vec3 n=normalize(N),v=normalize(V);float d=dot(n,light),w=smoothstep
  gl_FragColor=vec4(o*mix(1.,.82,night),1.);
  #include <colorspace_fragment>
 }`;
-const U={night:{value:0},light:{value:new T.Vector3()},beat:{value:0},now:{value:0},on:{value:1},kick:{value:0}};
+const U={night:{value:0},light:{value:new T.Vector3()},beat:{value:0},now:{value:0},on:{value:1},kick:{value:0},mess:{value:0}};
 /* dati per pulcino */
 const ia=(n)=>{const a=new T.InstancedBufferAttribute(new Float32Array(MAXN*n),n);return a};
 const aPos=ia(3),aMis=ia(4),aCol=ia(3),aBas=ia(3),aLook=ia(2),aTime=ia(2);aLook.setUsage(T.DynamicDrawUsage);aPos.setUsage(T.DynamicDrawUsage);
 const X=aPos.array,M=aMis.array,LK=aLook.array,TM=aTime.array,VY=new Float32Array(MAXN),VP=new Float32Array(MAXN),LAG=new Float32Array(MAXN);
 const COL=[['#f2a50c','#ffe04d'],['#f5b51c','#ffeb78'],['#ee9208','#ffd02e'],['#eec878','#fff6d6'],['#b86a2c','#f0b468']].map(c=>c.map(x=>new T.Color(x)));
-const TX=new Float32Array(MAXN),TZ=new Float32Array(MAXN);
+const TX=new Float32Array(MAXN),TZ=new Float32Array(MAXN),JX=new Float32Array(MAXN),JZ=new Float32Array(MAXN),WS=new Float32Array(MAXN),LO=new Float32Array(MAXN);
 for(let i=0;i<MAXN;i++){const q=i<9?[0,1,2,3,0,4,1,2,0][i]:Math.random()<.14?3+Math.floor(Math.random()*2):Math.floor(Math.random()*3);
-  M.set([i<9?[1,.9,1.08,.82,.95,.74,1,.88,.8][i]:rnd(.76,1.08),rnd(-.12,.12),rnd(.85,1.2),Math.random()],i*4);LAG[i]=rnd(.75,1.25);
+  M.set([i<9?[1,.9,1.08,.82,.95,.74,1,.88,.8][i]:rnd(.76,1.08),rnd(-.12,.12),rnd(.85,1.2),Math.random()],i*4);LAG[i]=rnd(.75,1.25);JX[i]=rnd(-1,1);JZ[i]=rnd(-1,1);WS[i]=rnd(0,7);
   COL[q][0].toArray(aBas.array,i*3);COL[q][1].toArray(aCol.array,i*3);TM[i*2+1]=-9}
 const link=g=>{g.setAttribute('iPos',aPos);g.setAttribute('iMis',aMis);g.setAttribute('iCol',aCol);g.setAttribute('iBas',aBas);g.setAttribute('iLook',aLook);g.setAttribute('iTime',aTime);return g};
 const GH=link(chickGeo());
@@ -169,7 +169,7 @@ function emit(sp,c){
 }
 
 /* --- disposizione e camera --- */
-let N=0,now=0,Z=1,off3=3.2,zm=1,D=20,el=.2,cy=2.35,fx=0,fz=0,ex=5,ez=5,W=6,tall=false;
+let MESS=0,N=0,now=0,Z=1,off3=3.2,zm=1,D=20,el=.2,cy=2.35,fx=0,fz=0,ex=5,ez=5,W=6,tall=false;
 const camT=new T.Vector3(),look=new T.Vector3(),lookT=new T.Vector3();
 function aimCam(){const q=D*zm,y=1.7+(cy-1.7)*zm;lookT.set(fx,y,fz);camT.set(fx,y+Math.sin(el)*q,fz+Math.cos(el)*q)}
 function layout(snap){
@@ -179,6 +179,16 @@ function layout(snap){
   for(let r=0;r<rows;r++){const m=Math.floor((n+r)/rows);off=m===prev?(off?0:.42):0;prev=m;
     for(let j=0;j<m;j++,i++){const u=j-(m-1)/2;
       TX[i]=u*gap+(off-(n%rows===0&&rows>1?.21:0))*gap;TZ[i]=(mid-r)*gz+(tall?0:mid*1.3)-(rows===1?Math.abs(u)*.12-.5+(i%2)*.5:0);wide=Math.max(wide,Math.abs(TX[i]))}}
+  /* più pulcini, più confusione: la griglia diventa una folla sparsa */
+  MESS=clamp((n-3)/30,0,1);
+  if(n>2){
+    if(n>=20){let cz=0;for(let k=0;k<n;k++)cz+=TZ[k];cz/=n;const rx=wide*1.1+gap*.3,rz=(mid+.6)*gz*1.1;
+      for(let k=0;k<n;k++){const r=Math.sqrt((k+.4)/n),a=k*2.39996;TX[k]=Math.cos(a)*r*rx;TZ[k]=cz+Math.sin(a)*r*rz}}
+    for(let k=0;k<n;k++){TX[k]+=JX[k]*gap*.42*MESS;TZ[k]+=JZ[k]*gz*.38*MESS}
+    for(let it=0;it<8;it++)for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){
+      const dx=TX[b]-TX[a],dz=(TZ[b]-TZ[a])*1.3,d=Math.hypot(dx,dz)||.01,m=(M[a*4]+M[b*4])*1.12;
+      if(d<m){const k=(m-d)/d*.5;TX[a]-=dx*k;TX[b]+=dx*k;TZ[a]-=dz*k/1.3;TZ[b]+=dz*k/1.3}}
+    wide=0;for(let k=0;k<n;k++)wide=Math.max(wide,Math.abs(TX[k]))}
   const big=1+.17*(rows-1);Z=Math.max(1,big*.8);off3=3.2+mid*.8;ex=wide;ez=mid*gz+1;
   W=tall?Math.max(2.5,wide*.8):Math.max(3.6,wide+2+.9*big);
   speakers.forEach(s=>{s.g.position.set(s.s*W,0,tall?-mid*gz-3.2:-.2-mid*1.4);s.g.scale.setScalar(tall?Math.max(1,big*.8):big);s.g.rotation.y=-s.s*(tall?.3:.5)});
@@ -190,7 +200,8 @@ function layout(snap){
 }
 let base=5,px=Math.min(devicePixelRatio||1,1.75);R.setPixelRatio(px);
 function count(n){const o=N;N=n;zm=1;fx=fz=0;layout();
-  for(let i=o;i<n;i++){X[i*3]=TX[i];X[i*3+2]=TZ[i];TM[i*2]=now+rnd(0,.5);TM[i*2+1]=-9;LK[i*2]=LK[i*2+1]=VY[i]=VP[i]=0}
+  for(let i=0;i<Math.min(o,n);i++)if(Math.hypot(X[i*3]-TX[i],X[i*3+2]-TZ[i])>1.2)TM[i*2+1]=now+rnd(0,.25);
+  for(let i=o;i<n;i++){const t=now+rnd(0,.5);X[i*3]=TX[i]+(o?rnd(-3,3):0);X[i*3+2]=TZ[i]+(o?rnd(-2,3):0);TM[i*2]=t;TM[i*2+1]=o?t:-9;LO[i]=0;LK[i*2]=LK[i*2+1]=VY[i]=VP[i]=0}
   if(n<o){X[0]=TX[0];X[2]=TZ[0]}
   aTime.needsUpdate=true;GH.instanceCount=sg.instanceCount=n;$('more').disabled=n>=MAXN;$('more').setAttribute('aria-label',n>=MAXN?n+' pulcini, il massimo':'Aggiungi pulcini, ora '+n)}
 count(1);layout(true);
@@ -245,7 +256,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const z0=zm;zm=clamp(zm*Math.
   fx=clamp(fx,-ex,ex);fz=clamp(fz,-ez,ez);aimCam()},{passive:false});
 
 /* --- ballo --- */
-const aim=new T.Vector3();let lastBeat=-1,slow=.016,lastNote=0;
+const aim=new T.Vector3();let hopBeat=-1,lastBeat=-1,slow=.016,lastNote=0;
 function frame(dt,draw=true){
   now+=dt;const dance=!reduced||playing;if(dance)beat+=dt*bpm/60;
   const mr=bpm/2**Math.max(0,Math.ceil(Math.log2(bpm/320)));mb+=dt*mr/60;
@@ -260,18 +271,22 @@ function frame(dt,draw=true){
   for(const n of notes){if(n.t>=9)continue;n.t+=dt;const u=n.t/n.life;if(u>=1){n.t=9;n.m.visible=false;continue}
     n.m.position.addScaledVector(n.v,dt);n.v.y+=dt*.12;n.m.position.x+=Math.sin(n.t*3+n.w)*dt*.7;
     n.m.rotation.set(0,Math.sin(n.t*2+n.w)*.6,Math.sin(n.t*3.2+n.w)*.35);n.m.scale.setScalar(Z*n.sz*Math.min(1,u*7)*Math.min(1,(1-u)*4))}
+  if(dance&&ib!==hopBeat){hopBeat=ib;
+    for(let i=0;i<N;i++){if(Math.random()<.05*MESS&&now-TM[i*2+1]>.8)TM[i*2+1]=now+rnd(0,.15);
+      if(Math.random()<.08*MESS)LO[i]=Math.random()<.45?0:rnd(-1.3,1.3)}
+    aTime.needsUpdate=true}
   const watch=now-seen<3.5;
   ray.setFromCamera(ptr,cam);
   const o=ray.ray.origin,d=ray.ray.direction,sp=speakers.map(s=>s.cones[1].getWorldPosition(new T.Vector3())),turn=Math.floor(beat/8),h=dt/2,e=1-Math.exp(-dt*5);
   for(let i=0;i<N;i++){
-    const x=X[i*3]+=(TX[i]-X[i*3])*e,z=X[i*3+2]+=(TZ[i]-X[i*3+2])*e;let ax,ay,az;
+    const wx=TX[i]+Math.sin(now*.37+WS[i]*9)*.4*MESS,wz=TZ[i]+Math.cos(now*.29+WS[i]*5)*.3*MESS,x=X[i*3]+=(wx-X[i*3])*e,z=X[i*3+2]+=(wz-X[i*3+2])*e;let ax,ay,az;
     if(watch){az=z+off3;const t=(az-o.z)/d.z;ax=o.x+d.x*t;ay=o.y+d.y*t}
     else{const a=sp[(turn+i)%2];ax=a.x;ay=a.y;az=a.z}
-    const dx=ax-x,dz=az-z,ty=clamp(Math.atan2(dx,Math.max(dz,.5)),-1.2,1.2),tp=clamp(-Math.atan2(ay-2.3*M[i*4],Math.hypot(dx,dz)),-.55,.5),K=70*LAG[i],j=i*2;
+    const dx=ax-x,dz=az-z,ty=clamp(Math.atan2(dx,Math.max(dz,.5))+LO[i]*(watch?.4:1),-1.4,1.4),tp=clamp(-Math.atan2(ay-2.3*M[i*4],Math.hypot(dx,dz)),-.55,.5),K=70*LAG[i],j=i*2;
     for(let s=0;s<2;s++){VY[i]+=((ty-LK[j])*K-VY[i]*11)*h;LK[j]+=VY[i]*h;VP[i]+=((tp-LK[j+1])*K-VP[i]*11)*h;LK[j+1]+=VP[i]*h}
   }
   aPos.needsUpdate=aLook.needsUpdate=true;
-  U.beat.value=beat%2000;U.now.value=now;U.on.value=dance?1:0;U.kick.value=playing?kick:0;
+  U.beat.value=beat%2000;U.now.value=now;U.on.value=dance?1:0;U.kick.value=playing?kick:0;U.mess.value=MESS;
   U.light.value.set(-4,9,8).normalize().transformDirection(cam.matrixWorldInverse);
   $('arm').setAttribute('transform',`rotate(${dance?Math.sin(beat*Math.PI)*24:0} 12 18)`);
   if(draw)R.render(S,cam);
