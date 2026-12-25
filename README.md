@@ -18,8 +18,9 @@ Da 1 a 150 pulcini che ballano su un disco in vinile, davanti a due casse che sp
 
 ## File
 
-- `index.html`: tutta la pagina, musica compresa (generata dal codice)
-- `three.min.js`: [three.js](https://threejs.org) r160, licenza MIT
+- `index.html`: tutta la pagina, compreso il codice che ha generato le canzoni
+- `three.min.js`: [three.js](https://threejs.org) r160, licenza MIT (tolto solo l'avviso in console sui file in dismissione)
+- `musica/`: le due canzoni già pronte, una versione per ogni velocità
 - `anteprima.jpg`: immagine mostrata quando si condivide il link
 
 Per provarla sul computer basta aprire `index.html`.
